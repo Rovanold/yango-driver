@@ -1,0 +1,6 @@
+C:\Users\BS\Documents\YangoRN\android\app\.cxx\Debug\2j4h182t\x86\AsyncStorageSpec_autolinked_build\CMakeFiles\react_codegen_AsyncStorageSpec.dir\AsyncStorageSpec-generated.cpp.o
+C:\Users\BS\Documents\YangoRN\android\app\.cxx\Debug\2j4h182t\x86\AsyncStorageSpec_autolinked_build\CMakeFiles\react_codegen_AsyncStorageSpec.dir\react\renderer\components\AsyncStorageSpec\ComponentDescriptors.cpp.o
+C:\Users\BS\Documents\YangoRN\android\app\.cxx\Debug\2j4h182t\x86\AsyncStorageSpec_autolinked_build\CMakeFiles\react_codegen_AsyncStorageSpec.dir\react\renderer\components\AsyncStorageSpec\EventEmitters.cpp.o
+C:\Users\BS\Documents\YangoRN\android\app\.cxx\Debug\2j4h182t\x86\AsyncStorageSpec_autolinked_build\CMakeFiles\react_codegen_AsyncStorageSpec.dir\react\renderer\components\AsyncStorageSpec\Props.cpp.o
+C:\Users\BS\Documents\YangoRN\android\app\.cxx\Debug\2j4h182t\x86\AsyncStorageSpec_autolinked_build\CMakeFiles\react_codegen_AsyncStorageSpec.dir\react\renderer\components\AsyncStorageSpec\ShadowNodes.cpp.o
+C:\Users\BS\Documents\YangoRN\android\app\.cxx\Debug\2j4h182t\x86\AsyncStorageSpec_autolinked_build\CMakeFiles\react_codegen_AsyncStorageSpec.dir\react\renderer\components\AsyncStorageSpec\States.cpp.o

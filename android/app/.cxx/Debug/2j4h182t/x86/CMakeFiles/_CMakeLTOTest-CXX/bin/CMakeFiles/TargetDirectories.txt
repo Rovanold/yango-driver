@@ -1,0 +1,4 @@
+C:/Users/BS/Documents/YangoRN/android/app/.cxx/Debug/2j4h182t/x86/CMakeFiles/_CMakeLTOTest-CXX/bin/CMakeFiles/foo.dir
+C:/Users/BS/Documents/YangoRN/android/app/.cxx/Debug/2j4h182t/x86/CMakeFiles/_CMakeLTOTest-CXX/bin/CMakeFiles/boo.dir
+C:/Users/BS/Documents/YangoRN/android/app/.cxx/Debug/2j4h182t/x86/CMakeFiles/_CMakeLTOTest-CXX/bin/CMakeFiles/edit_cache.dir
+C:/Users/BS/Documents/YangoRN/android/app/.cxx/Debug/2j4h182t/x86/CMakeFiles/_CMakeLTOTest-CXX/bin/CMakeFiles/rebuild_cache.dir

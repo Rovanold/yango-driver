@@ -1,0 +1,61 @@
+{
+  "buildFiles": [
+    "C:\\Users\\BS\\Documents\\YangoRN\\node_modules\\@react-native-async-storage\\async-storage\\android\\build\\generated\\source\\codegen\\jni\\CMakeLists.txt",
+    "C:\\Users\\BS\\Documents\\YangoRN\\node_modules\\react-native-safe-area-context\\android\\src\\main\\jni\\CMakeLists.txt",
+    "C:\\Users\\BS\\Documents\\YangoRN\\node_modules\\react-native-screens\\android\\src\\main\\jni\\CMakeLists.txt",
+    "C:\\Users\\BS\\Documents\\YangoRN\\node_modules\\react-native\\ReactAndroid\\cmake-utils\\default-app-setup\\CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "C:\\Users\\BS\\Documents\\sdk\\cmake\\3.22.1\\bin\\ninja.exe",
+      "-C",
+      "C:\\Users\\BS\\Documents\\YangoRN\\android\\app\\.cxx\\Debug\\2j4h182t\\x86",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "C:\\Users\\BS\\Documents\\sdk\\cmake\\3.22.1\\bin\\ninja.exe",
+    "-C",
+    "C:\\Users\\BS\\Documents\\YangoRN\\android\\app\\.cxx\\Debug\\2j4h182t\\x86",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "react_codegen_safeareacontext::@7984cd80db47aa7b952a": {
+      "artifactName": "react_codegen_safeareacontext",
+      "abi": "x86",
+      "output": "C:\\Users\\BS\\Documents\\YangoRN\\android\\app\\build\\intermediates\\cxx\\Debug\\2j4h182t\\obj\\x86\\libreact_codegen_safeareacontext.so",
+      "runtimeFiles": [
+        "C:\\Users\\BS\\.gradle\\caches\\8.13\\transforms\\1c50bd473f95dfa25c59ea4ee2aadfa5\\transformed\\fbjni-0.7.0\\prefab\\modules\\fbjni\\libs\\android.x86\\libfbjni.so",
+        "C:\\Users\\BS\\.gradle\\caches\\8.13\\transforms\\6224f9e49462f0b032cf6ff0ef7d7f19\\transformed\\react-android-0.85.3-debug\\prefab\\modules\\jsi\\libs\\android.x86\\libjsi.so",
+        "C:\\Users\\BS\\.gradle\\caches\\8.13\\transforms\\6224f9e49462f0b032cf6ff0ef7d7f19\\transformed\\react-android-0.85.3-debug\\prefab\\modules\\reactnative\\libs\\android.x86\\libreactnative.so"
+      ]
+    },
+    "react_codegen_rnscreens::@25bcbd507e98d3a854ad": {
+      "artifactName": "react_codegen_rnscreens",
+      "abi": "x86",
+      "output": "C:\\Users\\BS\\Documents\\YangoRN\\android\\app\\build\\intermediates\\cxx\\Debug\\2j4h182t\\obj\\x86\\libreact_codegen_rnscreens.so",
+      "runtimeFiles": [
+        "C:\\Users\\BS\\.gradle\\caches\\8.13\\transforms\\6224f9e49462f0b032cf6ff0ef7d7f19\\transformed\\react-android-0.85.3-debug\\prefab\\modules\\reactnative\\libs\\android.x86\\libreactnative.so",
+        "C:\\Users\\BS\\.gradle\\caches\\8.13\\transforms\\6224f9e49462f0b032cf6ff0ef7d7f19\\transformed\\react-android-0.85.3-debug\\prefab\\modules\\jsi\\libs\\android.x86\\libjsi.so",
+        "C:\\Users\\BS\\.gradle\\caches\\8.13\\transforms\\1c50bd473f95dfa25c59ea4ee2aadfa5\\transformed\\fbjni-0.7.0\\prefab\\modules\\fbjni\\libs\\android.x86\\libfbjni.so"
+      ]
+    },
+    "appmodules::@6890427a1f51a3e7e1df": {
+      "artifactName": "appmodules",
+      "abi": "x86",
+      "output": "C:\\Users\\BS\\Documents\\YangoRN\\android\\app\\build\\intermediates\\cxx\\Debug\\2j4h182t\\obj\\x86\\libappmodules.so",
+      "runtimeFiles": [
+        "C:\\Users\\BS\\Documents\\YangoRN\\android\\app\\build\\intermediates\\cxx\\Debug\\2j4h182t\\obj\\x86\\libreact_codegen_safeareacontext.so",
+        "C:\\Users\\BS\\Documents\\YangoRN\\android\\app\\build\\intermediates\\cxx\\Debug\\2j4h182t\\obj\\x86\\libreact_codegen_rnscreens.so",
+        "C:\\Users\\BS\\.gradle\\caches\\8.13\\transforms\\1c50bd473f95dfa25c59ea4ee2aadfa5\\transformed\\fbjni-0.7.0\\prefab\\modules\\fbjni\\libs\\android.x86\\libfbjni.so",
+        "C:\\Users\\BS\\.gradle\\caches\\8.13\\transforms\\6224f9e49462f0b032cf6ff0ef7d7f19\\transformed\\react-android-0.85.3-debug\\prefab\\modules\\jsi\\libs\\android.x86\\libjsi.so",
+        "C:\\Users\\BS\\.gradle\\caches\\8.13\\transforms\\6224f9e49462f0b032cf6ff0ef7d7f19\\transformed\\react-android-0.85.3-debug\\prefab\\modules\\reactnative\\libs\\android.x86\\libreactnative.so"
+      ]
+    },
+    "react_codegen_AsyncStorageSpec::@15af80695a6281ecf900": {
+      "artifactName": "react_codegen_AsyncStorageSpec",
+      "abi": "x86",
+      "runtimeFiles": []
+    }
+  }
+}
