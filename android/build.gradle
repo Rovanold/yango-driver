@@ -6,6 +6,12 @@ buildscript {
         targetSdkVersion = 36
         ndkVersion = "27.1.12297006"
         kotlinVersion = "2.1.20"
+        // Fige la version de play-services-location pour react-native-geolocation-service.
+        // Le package compile avec 18.0.0 par défaut (SettingsClient = classe) mais le
+        // runtime APK résout une version 21.x (SettingsClient = interface) via
+        // les dépendances transitives → IncompatibleClassChangeError sur API 36.
+        // On impose 20.0.0 partout (dernière version avant le changement d'interface).
+        playServicesLocationVersion = "20.0.0"
     }
     repositories {
         google()

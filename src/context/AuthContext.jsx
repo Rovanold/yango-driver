@@ -10,16 +10,27 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Fallback de sécurité : si Firebase Auth lui-même ne répond pas (AsyncStorage bloqué)
+    const fallback = setTimeout(() => setLoading(false), 12000);
+
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        const profile = await getUserProfile(firebaseUser.uid);
-        setUser(profile);
-      } else {
+      clearTimeout(fallback);
+      try {
+        if (firebaseUser) {
+          // getUserProfile gère son propre timeout + cache en interne
+          const profile = await getUserProfile(firebaseUser.uid);
+          setUser(profile);
+        } else {
+          setUser(null);
+        }
+      } catch {
         setUser(null);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
-    return unsubscribe;
+
+    return () => { clearTimeout(fallback); unsubscribe(); };
   }, []);
 
   const signIn = async (email, password) => {

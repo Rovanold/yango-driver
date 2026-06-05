@@ -19,7 +19,6 @@ export const auth = isNew
   ? initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) })
   : getAuth(app);
 
-// experimentalForceLongPolling évite les problèmes WebSocket/gRPC dans React Native
 export const db = isNew
   ? initializeFirestore(app, { experimentalForceLongPolling: true })
   : getFirestore(app);

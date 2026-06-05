@@ -15,7 +15,7 @@ export const requestLocationPermission = async () => {
     );
     return granted === PermissionsAndroid.RESULTS.GRANTED;
   }
-  return true; // iOS : géré via Info.plist
+  return true;
 };
 
 // ─── Position actuelle ────────────────────────────────────────────────────────

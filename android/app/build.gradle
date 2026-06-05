@@ -105,6 +105,21 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }
+
+    // Requis sur Android 15+ / Android 16 : alignement 16KB des libs natives
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+}
+
+configurations.all {
+    resolutionStrategy {
+        // Même version que ext.playServicesLocationVersion pour garantir
+        // cohérence compilation + runtime (évite IncompatibleClassChangeError).
+        force 'com.google.android.gms:play-services-location:20.0.0'
+    }
 }
 
 dependencies {

@@ -1,5 +1,5 @@
 import {
-  collection, doc, addDoc, getDoc, getDocs, updateDoc,
+  collection, doc, addDoc, getDoc, getDocs, setDoc, updateDoc,
   query, where, orderBy, onSnapshot, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './firebase';
@@ -112,7 +112,8 @@ export const updateDriverLocation = async (driverId, lat, lng) => {
 
 // ─── Disponibilité du chauffeur ───────────────────────────────────────────────
 export const setDriverAvailability = async (driverId, isAvailable) => {
-  await updateDoc(doc(db, 'drivers', driverId), { isAvailable });
+  // setDoc+merge crée le doc s'il n'existe pas (ex: inscription incomplète)
+  await setDoc(doc(db, 'drivers', driverId), { isAvailable }, { merge: true });
 };
 
 // ─── Évaluer une course ───────────────────────────────────────────────────────

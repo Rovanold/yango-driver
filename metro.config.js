@@ -6,7 +6,7 @@ const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
  *
  * @type {import('@react-native/metro-config').MetroConfig}
  */
-// Fix pour Firebase v10 : résolution des fichiers .cjs
+// Fix pour Firebase v10+ : résolution des fichiers .cjs
 const config = {
   resolver: {
     sourceExts: ['jsx', 'js', 'ts', 'tsx', 'cjs', 'json'],
