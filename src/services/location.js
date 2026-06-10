@@ -19,12 +19,19 @@ export const requestLocationPermission = async () => {
 };
 
 // ─── Position actuelle ────────────────────────────────────────────────────────
+// Essaie GPS haute précision, retombe sur réseau si timeout (utile sur émulateur)
 export const getCurrentPosition = () =>
   new Promise((resolve, reject) => {
     Geolocation.getCurrentPosition(
       position => resolve(position.coords),
-      error    => reject(error),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
+      () => {
+        Geolocation.getCurrentPosition(
+          position => resolve(position.coords),
+          error    => reject(error),
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 }
+        );
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 }
     );
   });
 
@@ -33,7 +40,7 @@ export const watchPosition = (onPosition, onError) =>
   Geolocation.watchPosition(
     position => onPosition(position.coords),
     error    => onError?.(error),
-    { enableHighAccuracy: true, distanceFilter: 10, interval: 5000, fastestInterval: 2000 }
+    { enableHighAccuracy: true, distanceFilter: 0, interval: 3000, fastestInterval: 1000 }
   );
 
 export const clearWatch = (watchId) => Geolocation.clearWatch(watchId);

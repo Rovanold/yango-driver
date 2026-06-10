@@ -25,3 +25,7 @@ ios/build/
 # Android build artifacts
 android/app/.cxx/
 android/app/build/
+
+# Fichiers sensibles / générés
+android/app/google-services.json
+android/app/src/main/java/com/yangodriver/BuildConfig.java

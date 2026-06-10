@@ -1,4 +1,4 @@
-package com.yangodriver
+package yango.mobile
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

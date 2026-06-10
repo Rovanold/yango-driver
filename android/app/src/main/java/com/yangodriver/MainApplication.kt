@@ -1,4 +1,4 @@
-package com.yangodriver
+package yango.mobile
 
 import android.app.Application
 import com.facebook.react.PackageList

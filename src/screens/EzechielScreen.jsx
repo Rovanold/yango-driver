@@ -3,14 +3,24 @@ import {
   View, Text, StyleSheet, TouchableOpacity, ActivityIndicator,
   ScrollView, Linking, Alert,
 } from 'react-native';
-import MapView, { Marker, Polyline, UrlTile, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import axios from 'axios';
 import { requestLocationPermission, getCurrentPosition } from '../services/location';
 import { fetchRoute } from '../services/routing';
 import { haversine } from '../services/firestore';
 
 const YAOUNDE = { latitude: 3.848, longitude: 11.502, latitudeDelta: 0.08, longitudeDelta: 0.08 };
-const TILES_DARK = 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png';
+
+const MAP_STYLE_DARK = [
+  { elementType: 'geometry',       stylers: [{ color: '#1a1a2e' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#746855' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#242f3e' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#38414e' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#746855' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#17263c' }] },
+  { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+];
 
 export default function EzechielScreen() {
   const mapRef = useRef(null);
@@ -74,7 +84,10 @@ export default function EzechielScreen() {
       // Sélectionner le plus proche et calculer l'itinéraire
       selectHospital(withDist[0], { latitude: lat, longitude: lng });
     } catch (e) {
-      setError('Impossible de récupérer votre position. Vérifiez le GPS.');
+      const msg = (e?.code === 1 || String(e?.message).includes('denied'))
+        ? 'Permission GPS refusée. Activez la localisation dans les paramètres.'
+        : 'Impossible de récupérer votre position. Vérifiez que le GPS est activé.';
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -126,10 +139,9 @@ export default function EzechielScreen() {
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         provider={PROVIDER_GOOGLE}
-        mapType="none"
+        customMapStyle={MAP_STYLE_DARK}
         initialRegion={position ? { ...position, latitudeDelta: 0.06, longitudeDelta: 0.06 } : YAOUNDE}
       >
-        <UrlTile urlTemplate={TILES_DARK} maximumZ={19} flipY={false} tileSize={256} />
 
         {routeCoords.length > 0 && (
           <Polyline coordinates={routeCoords} strokeColor="#E53935" strokeWidth={5} />

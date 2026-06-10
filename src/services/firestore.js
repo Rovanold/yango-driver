@@ -1,13 +1,9 @@
-import {
-  collection, doc, addDoc, getDoc, getDocs, setDoc, updateDoc,
-  query, where, orderBy, onSnapshot, serverTimestamp,
-} from 'firebase/firestore';
-import { db } from './firebase';
+import firestore from '@react-native-firebase/firestore';
 
 // ─── Constantes tarifaires ────────────────────────────────────────────────────
-const BASE_FARE     = 500;   // FCFA
-const PER_KM_RATE   = 300;   // FCFA/km
-const PER_MIN_RATE  = 20;    // FCFA/min
+const BASE_FARE     = 500;
+const PER_KM_RATE   = 300;
+const PER_MIN_RATE  = 20;
 const MAX_RADIUS_KM = 10;
 const MAX_DRIVERS   = 3;
 
@@ -30,7 +26,7 @@ export const calculatePrice = (distKm, durationMin) =>
 
 // ─── Créer une course ─────────────────────────────────────────────────────────
 export const createRide = async (userId, origin, dest, estimatedDistance, estimatedDuration, estimatedPrice) => {
-  const ref = await addDoc(collection(db, 'rides'), {
+  const ref = await firestore().collection('rides').add({
     userId,
     driverId: null,
     originLat: origin.lat,
@@ -43,7 +39,7 @@ export const createRide = async (userId, origin, dest, estimatedDistance, estima
     estimatedDistance,
     estimatedDuration,
     estimatedPrice,
-    requestedAt: serverTimestamp(),
+    requestedAt: firestore.FieldValue.serverTimestamp(),
     acceptedAt: null,
     completedAt: null,
   });
@@ -52,8 +48,7 @@ export const createRide = async (userId, origin, dest, estimatedDistance, estima
 
 // ─── Trouver les 3 chauffeurs les plus proches ────────────────────────────────
 export const findNearbyDrivers = async (originLat, originLng) => {
-  const q = query(collection(db, 'drivers'), where('isAvailable', '==', true));
-  const snap = await getDocs(q);
+  const snap = await firestore().collection('drivers').where('isAvailable', '==', true).get();
   return snap.docs
     .map(d => ({ id: d.id, ...d.data() }))
     .filter(d => d.currentLat && d.currentLng)
@@ -68,123 +63,103 @@ export const findNearbyDrivers = async (originLat, originLng) => {
 
 // ─── Accepter une course ──────────────────────────────────────────────────────
 export const acceptRide = async (rideId, driverId) => {
-  const rideRef = doc(db, 'rides', rideId);
-  const ride = await getDoc(rideRef);
-  if (!ride.exists()) throw new Error('Course introuvable');
+  const rideRef = firestore().collection('rides').doc(rideId);
+  const ride = await rideRef.get();
+  if (!ride.exists) throw new Error('Course introuvable');
   const data = ride.data();
   if (data.status !== 'pending') throw new Error('Course non disponible');
-  if (data.driverId) throw new Error('Course déjà acceptée par un autre chauffeur');
+  if (data.driverId) throw new Error('Course deja acceptee par un autre chauffeur');
 
-  await updateDoc(rideRef, {
+  await rideRef.update({
     driverId,
     status: 'accepted',
-    acceptedAt: serverTimestamp(),
+    acceptedAt: firestore.FieldValue.serverTimestamp(),
   });
 };
 
 // ─── Mettre à jour le statut ──────────────────────────────────────────────────
 export const updateRideStatus = async (rideId, status, actorId, actorRole) => {
-  const rideRef = doc(db, 'rides', rideId);
-  const ride = await getDoc(rideRef);
-  if (!ride.exists()) throw new Error('Course introuvable');
+  const rideRef = firestore().collection('rides').doc(rideId);
+  const ride = await rideRef.get();
+  if (!ride.exists) throw new Error('Course introuvable');
   const data = ride.data();
 
   if (actorRole === 'driver' && data.driverId !== actorId)
-    throw new Error('Non autorisé : cette course ne vous appartient pas');
+    throw new Error('Non autorise : cette course ne vous appartient pas');
   if (actorRole === 'user' && data.userId !== actorId)
-    throw new Error('Non autorisé');
+    throw new Error('Non autorise');
   if (actorRole === 'user' && !['pending', 'accepted'].includes(data.status))
-    throw new Error('Annulation impossible à ce stade');
+    throw new Error('Annulation impossible a ce stade');
 
   const update = { status };
-  if (status === 'completed') update.completedAt = serverTimestamp();
-  await updateDoc(rideRef, update);
+  if (status === 'completed') update.completedAt = firestore.FieldValue.serverTimestamp();
+  await rideRef.update(update);
 };
 
 // ─── Position du chauffeur ────────────────────────────────────────────────────
 export const updateDriverLocation = async (driverId, lat, lng) => {
-  await updateDoc(doc(db, 'drivers', driverId), {
+  await firestore().collection('drivers').doc(driverId).update({
     currentLat: lat,
     currentLng: lng,
-    updatedAt: serverTimestamp(),
+    updatedAt: firestore.FieldValue.serverTimestamp(),
   });
 };
 
-// ─── Disponibilité du chauffeur ───────────────────────────────────────────────
+// ─── Disponibilite du chauffeur ───────────────────────────────────────────────
 export const setDriverAvailability = async (driverId, isAvailable) => {
-  // setDoc+merge crée le doc s'il n'existe pas (ex: inscription incomplète)
-  await setDoc(doc(db, 'drivers', driverId), { isAvailable }, { merge: true });
+  await firestore().collection('drivers').doc(driverId).set({ isAvailable }, { merge: true });
 };
 
-// ─── Évaluer une course ───────────────────────────────────────────────────────
+// ─── Evaluer une course ───────────────────────────────────────────────────────
 export const rateRide = async (rideId, ratedByUserId, driverId, score, comment = '') => {
-  const ride = await getDoc(doc(db, 'rides', rideId));
-  if (!ride.exists() || ride.data().status !== 'completed')
-    throw new Error('La course doit être terminée pour être évaluée');
+  const ride = await firestore().collection('rides').doc(rideId).get();
+  if (!ride.exists || ride.data().status !== 'completed')
+    throw new Error('La course doit etre terminee pour etre evaluee');
 
-  await addDoc(collection(db, 'ratings'), {
-    rideId,
-    ratedByUserId,
-    driverId,
-    score,
-    comment,
-    createdAt: serverTimestamp(),
+  await firestore().collection('ratings').add({
+    rideId, ratedByUserId, driverId, score, comment,
+    createdAt: firestore.FieldValue.serverTimestamp(),
   });
 
-  // Recalculer la note moyenne du chauffeur
-  const ratingsSnap = await getDocs(
-    query(collection(db, 'ratings'), where('driverId', '==', driverId))
-  );
+  const ratingsSnap = await firestore().collection('ratings').where('driverId', '==', driverId).get();
   const scores = ratingsSnap.docs.map(d => d.data().score);
   const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
-  await updateDoc(doc(db, 'drivers', driverId), {
+  await firestore().collection('drivers').doc(driverId).update({
     averageRating: Math.round(avg * 10) / 10,
     totalRatings: scores.length,
   });
 };
 
-// ─── Listeners temps réel ─────────────────────────────────────────────────────
+// ─── Listeners temps reel ─────────────────────────────────────────────────────
 
-/** Écoute la course active d'un utilisateur (pending | accepted | in_progress) */
-export const listenToUserActiveRide = (userId, callback) => {
-  const q = query(collection(db, 'rides'), where('userId', '==', userId));
-  return onSnapshot(q, snap => {
+export const listenToUserActiveRide = (userId, callback) =>
+  firestore().collection('rides').where('userId', '==', userId).onSnapshot(snap => {
     const rides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     const active = rides.find(r => ['pending', 'accepted', 'in_progress'].includes(r.status));
     callback(active || null);
   });
-};
 
-/** Écoute la course active d'un chauffeur (accepted | in_progress) */
-export const listenToDriverActiveRide = (driverId, callback) => {
-  const q = query(collection(db, 'rides'), where('driverId', '==', driverId));
-  return onSnapshot(q, snap => {
+export const listenToDriverActiveRide = (driverId, callback) =>
+  firestore().collection('rides').where('driverId', '==', driverId).onSnapshot(snap => {
     const rides = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     const active = rides.find(r => ['accepted', 'in_progress'].includes(r.status));
     callback(active || null);
   });
-};
 
-/** Écoute toutes les courses en attente (pour le chauffeur disponible) */
-export const listenToPendingRides = (callback) => {
-  const q = query(collection(db, 'rides'), where('status', '==', 'pending'));
-  return onSnapshot(q, snap => {
+export const listenToPendingRides = (callback) =>
+  firestore().collection('rides').where('status', '==', 'pending').onSnapshot(snap => {
     callback(snap.docs.map(d => ({ id: d.id, ...d.data() })));
   });
-};
 
-/** Écoute les infos d'un chauffeur (pour afficher sa position au client) */
-export const listenToDriver = (driverId, callback) => {
-  return onSnapshot(doc(db, 'drivers', driverId), snap => {
-    if (snap.exists()) callback({ id: snap.id, ...snap.data() });
+export const listenToDriver = (driverId, callback) =>
+  firestore().collection('drivers').doc(driverId).onSnapshot(snap => {
+    if (snap.exists) callback({ id: snap.id, ...snap.data() });
   });
-};
 
-// ─── Requêtes ponctuelles ─────────────────────────────────────────────────────
+// ─── Requetes ponctuelles ─────────────────────────────────────────────────────
 
 export const getUserRides = async (userId) => {
-  const q = query(collection(db, 'rides'), where('userId', '==', userId));
-  const snap = await getDocs(q);
+  const snap = await firestore().collection('rides').where('userId', '==', userId).get();
   return snap.docs
     .map(d => ({ id: d.id, ...d.data() }))
     .sort((a, b) => {
@@ -195,20 +170,19 @@ export const getUserRides = async (userId) => {
 };
 
 export const getDriverRides = async (driverId) => {
-  const q = query(collection(db, 'rides'), where('driverId', '==', driverId));
-  const snap = await getDocs(q);
+  const snap = await firestore().collection('rides').where('driverId', '==', driverId).get();
   return snap.docs
     .map(d => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (b.requestedAt?.seconds || 0) - (a.requestedAt?.seconds || 0));
 };
 
 export const getAllDrivers = async () => {
-  const snap = await getDocs(collection(db, 'drivers'));
+  const snap = await firestore().collection('drivers').get();
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
 };
 
 export const getAllRides = async () => {
-  const snap = await getDocs(collection(db, 'rides'));
+  const snap = await firestore().collection('rides').get();
   return snap.docs
     .map(d => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (b.requestedAt?.seconds || 0) - (a.requestedAt?.seconds || 0));

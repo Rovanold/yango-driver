@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, TouchableOpacity, Alert,
   ScrollView, ActivityIndicator, Animated, Easing,
 } from 'react-native';
-import MapView, { Marker, Polyline, UrlTile, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useAuth } from '../context/AuthContext';
 import {
   acceptRide, listenToDriverActiveRide, listenToPendingRides,
@@ -15,11 +15,19 @@ import { notifyNewRide } from '../services/notifications';
 
 const YAOUNDE = { latitude: 3.848, longitude: 11.502, latitudeDelta: 0.06, longitudeDelta: 0.06 };
 
-// Tuiles CartoDB light / dark (sans clé API)
-const TILES = {
-  light: 'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-  dark:  'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-};
+const MAP_STYLE_DARK = [
+  { elementType: 'geometry',       stylers: [{ color: '#1a1a2e' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#746855' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#242f3e' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#38414e' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#212a37' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#746855' }] },
+  { featureType: 'road', elementType: 'labels.text.fill', stylers: [{ color: '#9ca5b3' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#17263c' }] },
+  { featureType: 'water', elementType: 'labels.text.fill', stylers: [{ color: '#515c6d' }] },
+  { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+];
 
 export default function DriverScreen() {
   const { user, signOut } = useAuth();
@@ -39,6 +47,8 @@ export default function DriverScreen() {
   const pendingUnsubRef    = useRef(null);
   const activeRideUnsubRef = useRef(null);
   const prevRideCountRef   = useRef(0);
+  // Ref stable pour éviter de relancer le watcher GPS à chaque changement d'état
+  const isAvailableRef     = useRef(isAvailable);
 
   // ─── Pulse animation (attente courses) ───────────────────────────────────
   const pulse = useRef(new Animated.Value(1)).current;
@@ -56,7 +66,10 @@ export default function DriverScreen() {
     pulse.setValue(1);
   }, [isAvailable, activeRide]);
 
-  // ─── GPS continu ──────────────────────────────────────────────────────────
+  // Garde le ref synchronisé sans relancer le watcher GPS
+  useEffect(() => { isAvailableRef.current = isAvailable; }, [isAvailable]);
+
+  // ─── GPS continu — démarre une seule fois, ref stable pour éviter redémarrages
   useEffect(() => {
     (async () => {
       const granted = await requestLocationPermission();
@@ -67,7 +80,7 @@ export default function DriverScreen() {
       locationSubRef.current = watchPosition(
         ({ latitude, longitude }) => {
           setDriverCoord({ latitude, longitude });
-          if (isAvailable) {
+          if (isAvailableRef.current) {
             updateDriverLocation(driverId, latitude, longitude).catch(() => {});
           }
         },
@@ -75,7 +88,7 @@ export default function DriverScreen() {
       );
     })();
     return () => { if (locationSubRef.current != null) clearWatch(locationSubRef.current); };
-  }, [isAvailable]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ─── Course active ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -140,20 +153,19 @@ export default function DriverScreen() {
   }, [driverCoord?.latitude, driverCoord?.longitude]);
 
   // ─── Disponibilité ────────────────────────────────────────────────────────
-  const toggleAvailability = async () => {
+  const toggleAvailability = () => {
     setError(null);
     const next = !isAvailable;
-    try {
-      await setDriverAvailability(driverId, next);
-      setIsAvailable(next);
-      if (driverCoord && next) {
-        await updateDriverLocation(driverId, driverCoord.latitude, driverCoord.longitude);
-      }
-    } catch (e) {
+    setIsAvailable(next); // mise à jour UI immédiate (optimiste)
+    setDriverAvailability(driverId, next).catch(e => {
+      setIsAvailable(!next); // revert si erreur
       const msg = (e.code || '').includes('unavailable') || (e.message || '').includes('offline')
         ? 'Hors ligne. Vérifiez votre connexion internet.'
-        : e.message;
+        : (e.message || 'Erreur de connexion.');
       setError(msg);
+    });
+    if (driverCoord && next) {
+      updateDriverLocation(driverId, driverCoord.latitude, driverCoord.longitude).catch(() => {});
     }
   };
 
@@ -182,10 +194,9 @@ export default function DriverScreen() {
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         provider={PROVIDER_GOOGLE}
-        mapType="none"
+        customMapStyle={isDark ? MAP_STYLE_DARK : []}
         initialRegion={driverCoord ? { ...driverCoord, latitudeDelta: 0.04, longitudeDelta: 0.04 } : YAOUNDE}
       >
-        <UrlTile urlTemplate={isDark ? TILES.dark : TILES.light} maximumZ={19} flipY={false} tileSize={256} />
 
         {routeCoords.length > 0 && (
           <Polyline

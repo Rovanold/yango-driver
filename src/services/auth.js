@@ -1,11 +1,6 @@
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut,
-} from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import auth from '@react-native-firebase/auth';
+import firestore from '@react-native-firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { auth, db } from './firebase';
 
 const CACHE_KEY = (uid) => `profile_${uid}`;
 
@@ -24,25 +19,39 @@ const loadCache = async (uid) => {
   }
 };
 
-const isOfflineError = (e) =>
-  (e.code || '').includes('unavailable') ||
-  (e.message || '').toLowerCase().includes('offline');
+// Réessaie .get() jusqu'à 3 fois dans ~6s — utile sur réseau instable
+const retryGet = async (docRef, { attempts = 3, perAttemptMs = 1800, delayMs = 300 } = {}) => {
+  let lastErr;
+  for (let i = 0; i < attempts; i++) {
+    if (i > 0) await new Promise(r => setTimeout(r, delayMs));
+    try {
+      return await Promise.race([
+        docRef.get(),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('network_slow')), perAttemptMs)),
+      ]);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+};
 
 // ─── Inscription ──────────────────────────────────────────────────────────────
-export const register = async (name, email, password, role = 'user', phone = '') => {
-  const { user } = await createUserWithEmailAndPassword(auth, email, password);
-
+export const register = async (name, email, password, role = 'user', phone = '', vehicleInfo = '', vehiclePlate = '') => {
+  const { user } = await auth().createUserWithEmailAndPassword(email, password);
   const profile = { uid: user.uid, name, email, role, phone };
 
-  await setDoc(doc(db, 'users', user.uid), {
-    name, email, role, phone, createdAt: new Date(),
+  await firestore().collection('users').doc(user.uid).set({
+    name, email, role, phone,
+    createdAt: firestore.FieldValue.serverTimestamp(),
   });
 
   if (role === 'driver') {
-    await setDoc(doc(db, 'drivers', user.uid), {
-      userId: user.uid, name, vehicleInfo: '', vehiclePlate: '',
+    await firestore().collection('drivers').doc(user.uid).set({
+      userId: user.uid, name, vehicleInfo, vehiclePlate,
       isAvailable: false, currentLat: null, currentLng: null,
-      averageRating: 0, totalRatings: 0, updatedAt: new Date(),
+      averageRating: 0, totalRatings: 0,
+      updatedAt: firestore.FieldValue.serverTimestamp(),
     });
   }
 
@@ -52,50 +61,39 @@ export const register = async (name, email, password, role = 'user', phone = '')
 
 // ─── Connexion ────────────────────────────────────────────────────────────────
 export const login = async (email, password) => {
-  const { user } = await signInWithEmailAndPassword(auth, email, password);
+  const { user } = await auth().signInWithEmailAndPassword(email, password);
+  const cached = await loadCache(user.uid);
 
   try {
-    const userDoc = await getDoc(doc(db, 'users', user.uid));
-    if (userDoc.exists()) {
-      const profile = { uid: user.uid, ...userDoc.data() };
+    const snap = await retryGet(firestore().collection('users').doc(user.uid));
+    if (snap.exists) {
+      const profile = { uid: user.uid, ...snap.data() };
       await saveCache(profile);
       return profile;
     }
+    if (cached) return cached;
+    throw new Error('Profil introuvable. Recréez votre compte.');
   } catch (e) {
-    if (isOfflineError(e)) {
-      const cached = await loadCache(user.uid);
-      if (cached) return cached;
-    }
+    if (cached) return cached;
     throw e;
   }
-
-  // Firestore a répondu mais le document n'existe pas → essayer le cache
-  const cached = await loadCache(user.uid);
-  if (cached) return cached;
-  throw new Error('Profil introuvable');
 };
 
 // ─── Déconnexion ──────────────────────────────────────────────────────────────
-export const logout = () => signOut(auth);
+export const logout = () => auth().signOut();
 
 // ─── Récupérer le profil ──────────────────────────────────────────────────────
 export const getUserProfile = async (uid) => {
   const cached = await loadCache(uid);
-
   try {
-    // Timeout de 6s : Firestore peut rester bloqué indéfiniment sur réseau instable
-    const snap = await Promise.race([
-      getDoc(doc(db, 'users', uid)),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000)),
-    ]);
-    if (snap.exists()) {
+    const snap = await retryGet(firestore().collection('users').doc(uid));
+    if (snap.exists) {
       const profile = { uid, ...snap.data() };
       await saveCache(profile);
       return profile;
     }
     return cached;
   } catch (e) {
-    // Réseau indisponible ou timeout : utiliser le cache si possible
     if (cached) return cached;
     throw e;
   }
